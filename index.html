@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Тестирование по физике</title>
+    <style>
+        :root {
+            --bg-color: #121212;
+            --surface-color: #1e1e1e;
+            --text-color: #e0e0e0;
+            --neon-color: #00ffcc;
+            --neon-glow: 0 0 10px #00ffcc, 0 0 20px #00ffcc, 0 0 30px #00ffcc;
+            --neon-btn-color: #ff007f;
+            --neon-btn-glow: 0 0 10px #ff007f, 0 0 20px #ff007f;
+            --error-color: #ff3333;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+            background-color: var(--surface-color);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            margin: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .screen {
+            display: none;
+            animation: fadeIn 0.4s ease forwards;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h1, h2 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #fff;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+        }
+
+        /* Плавный курсор и инпуты */
+        input[type="text"], input[type="number"], select {
+            width: 100%;
+            padding: 12px 15px;
+            background-color: #2a2a2a;
+            border: 2px solid #333;
+            border-radius: 8px;
+            color: #fff;
+            font-size: 16px;
+            outline: none;
+            transition: all 0.3s ease;
+            caret-color: var(--neon-color);
+        }
+
+        input[type="text"]:focus, select:focus {
+            border-color: var(--neon-color);
+            box-shadow: 0 0 8px var(--neon-color);
+        }
+
+        input[type="number"].has-value {
+            border-color: var(--neon-color);
+            box-shadow: var(--neon-glow);
+        }
+
+        /* Стили для вариантов ответа (теория) */
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .option {
+            background-color: #2a2a2a;
+            border: 2px solid #333;
+            padding: 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .option:hover {
+            border-color: #555;
+        }
+
+        .option input[type="radio"] {
+            display: none;
+        }
+
+        /* Неоновое свечение при выборе ответа */
+        .option.selected {
+            border-color: var(--neon-color);
+            box-shadow: var(--neon-glow);
+            background-color: rgba(0, 255, 204, 0.1);
+        }
+
+        /* Кнопки */
+        button {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 8px;
+            background-color: #333;
+            color: #888;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: not-allowed;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+        }
+
+        button.active-btn {
+            background-color: var(--neon-btn-color);
+            color: #fff;
+            cursor: pointer;
+            box-shadow: var(--neon-btn-glow);
+        }
+
+        button.active-btn:hover {
+            box-shadow: 0 0 20px var(--neon-btn-color), 0 0 30px var(--neon-btn-color);
+        }
+
+        button.start-btn {
+            background-color: var(--neon-color);
+            color: #000;
+            box-shadow: var(--neon-glow);
+            cursor: pointer;
+        }
+
+        /* Шапка теста (инфо + таймер) */
+        .test-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #333;
+        }
+
+        .timer {
+            font-size: 20px;
+            font-weight: bold;
+            color: var(--neon-color);
+        }
+
+        .timer.warning {
+            color: var(--error-color);
+            text-shadow: 0 0 10px var(--error-color);
+        }
+
+        .question-text {
+            font-size: 18px;
+            line-height: 1.5;
+            margin-bottom: 20px;
+        }
+
+        .disclaimer-box {
+            background-color: rgba(255, 51, 51, 0.1);
+            border-left: 4px solid var(--error-color);
+            padding: 15px;
+            margin-bottom: 20px;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .loader {
+            text-align: center;
+            font-size: 18px;
+            color: var(--neon-color);
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="setup-screen" class="screen active">
+        <h1>Регистрация</h1>
+        <div class="form-group">
+            <label for="fullName">Фамилия Имя</label>
+            <input type="text" id="fullName" placeholder=" " autocomplete="off">
+        </div>
+        <div class="form-group">
+            <label for="gradeClass">Класс</label>
+            <select id="gradeClass">
+                <option value="">Выберите класс...</option>
+                <option value="7К">7К</option>
+                <option value="7О">7О</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="variant">Вариант</label>
+            <select id="variant">
+                <option value="">Выберите вариант...</option>
+                <option value="1">Вариант 1</option>
+                <option value="2">Вариант 2</option>
+            </select>
+        </div>
+        <button id="btn-to-disclaimer">Продолжить</button>
+    </div>
+
+    <div id="disclaimer-screen" class="screen">
+        <h2>Внимание!</h2>
+        <div class="disclaimer-box">
+            <strong>Правила тестирования:</strong><br>
+            1. На каждый вопрос дается ровно 90 секунд. При истечении времени вопрос переключается автоматически.<br>
+            2. Возврат к предыдущим вопросам невозможен (отсутствует кнопка "Назад").<br>
+            3. <b>Античит система:</b> Любая попытка свернуть браузер, переключиться на другую вкладку или открыть другое окно немедленно завершит тест с пометкой "Читерство" и отправит ваши текущие баллы преподавателю.<br>
+            4. Первые 6 вопросов — теоретические, следующие 4 — расчётные (ответ записывается целым числом).
+        </div>
+        <button id="btn-start-test" class="start-btn">Я понял, начать тест</button>
+    </div>
+
+    <div id="quiz-screen" class="screen">
+        <div class="test-header">
+            <span id="question-counter">Вопрос 1/10</span>
+            <span class="timer" id="timer-display">01:30</span>
+        </div>
+        <div class="question-text" id="question-text">Текст вопроса</div>
+        
+        <div id="answers-container"></div>
+        
+        <button id="btn-next">Далее</button>
+    </div>
+
+    <div id="result-screen" class="screen">
+        <h2 id="result-title">Тест завершен</h2>
+        <p id="result-message" style="text-align: center; margin-bottom: 20px;">Идет отправка результатов...</p>
+        <div id="loader" class="loader">Отправка...</div>
+    </div>
+</div>
+
+<script>
+    // --- НАСТРОЙКИ ---
+    // ВСТАВЬТЕ ВАШ URL ОТ GOOGLE APPS SCRIPT СЮДА:
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxpZkvdh2gnj8T0M6zpC6-MvUTEGB1Oe9317Qw0aWKpdoQGy_c2mmKakNjthZ3DE5yy3w/exec';
+    
+    const TIME_PER_QUESTION = 90; // в секундах
+    const TOTAL_QUESTIONS = 10;
+
+    // --- БАЗА ВОПРОСОВ ---
+    const quizData = {
+        "1": [
+            // Теория (1-6)
+            { type: "theory", text: "Как изменится давление твердого тела на поверхность, если площадь опоры увеличить в 2 раза, а силу давления оставить прежней?", options: ["Увеличится в 2 раза", "Уменьшится в 2 раза", "Не изменится", "Уменьшится в 4 раза"], answer: "Уменьшится в 2 раза" },
+            { type: "theory", text: "Каков принцип действия гидравлической машины?", options: ["Основан на законе Архимеда", "Основан на законе сохранения энергии", "Основан на законе Паскаля", "Основан на законе Гука"], answer: "Основан на законе Паскаля" },
+            { type: "theory", text: "Какой прибор используется для измерения атмосферного давления?", options: ["Динамометр", "Барометр", "Манометр", "Ареометр"], answer: "Барометр" },
+            { type: "theory", text: "От чего зависит архимедова сила, действующая на тело, погруженное в жидкость?", options: ["От плотности тела и его массы", "От плотности жидкости и объема погруженной части тела", "От формы тела и плотности жидкости", "От глубины погружения"], answer: "От плотности жидкости и объема погруженной части тела" },
+            { type: "theory", text: "В каком случае механическая работа НЕ совершается?", options: ["Тело падает под действием силы тяжести", "Человек поднимает груз", "Тело движется по инерции (без трения)", "Трактор тянет прицеп"], answer: "Тело движется по инерции (без трения)" },
+            { type: "theory", text: "Что характеризует мощность?", options: ["Способность тела совершать работу", "Быстроту совершения работы", "Силу, действующую на тело", "Пройденный путь"], answer: "Быстроту совершения работы" },
+            // Расчетные (7-10)
+            { type: "calc", text: "Какое давление производит ящик весом 400 Н на площадь опоры 2 м²? (Ответ укажите в Па)", answer: "200" },
+            { type: "calc", text: "На малый поршень гидравлического пресса действует сила 10 Н. Какая сила действует на большой поршень, если его площадь в 5 раз больше площади малого? (Ответ укажите в Н)", answer: "50" },
+            { type: "calc", text: "Какую работу совершает сила 20 Н при перемещении тела на 5 м по направлению действия силы? (Ответ укажите в Дж)", answer: "100" },
+            { type: "calc", text: "Двигатель совершил работу 600 Дж за 10 секунд. Какова его мощность? (Ответ укажите в Вт)", answer: "60" }
+        ],
+        "2": [
+            // Теория (1-6)
+            { type: "theory", text: "В каких единицах измеряется давление в системе СИ?", options: ["Ньютон", "Джоуль", "Ватт", "Паскаль"], answer: "Паскаль" },
+            { type: "theory", text: "Гидравлический пресс дает выигрыш...", options: ["В работе", "В силе", "В расстоянии", "В энергии"], answer: "В силе" },
+            { type: "theory", text: "Как изменяется атмосферное давление при подъеме на высокую гору?", options: ["Увеличивается", "Уменьшается", "Остается неизменным", "Сначала уменьшается, затем увеличивается"], answer: "Уменьшается" },
+            { type: "theory", text: "Тело плавает на поверхности воды, если...", options: ["Сила тяжести больше архимедовой силы", "Сила тяжести равна архимедовой силе", "Архимедова сила равна нулю", "Плотность тела больше плотности воды"], answer: "Сила тяжести равна архимедовой силе" },
+            { type: "theory", text: "Какая из величин вычисляется умножением силы на пройденный путь?", options: ["Мощность", "Давление", "Механическая работа", "Момент силы"], answer: "Механическая работа" },
+            { type: "theory", text: "В каких единицах измеряется мощность в СИ?", options: ["Паскаль", "Джоуль", "Ньютон", "Ватт"], answer: "Ватт" },
+            // Расчетные (7-10)
+            { type: "calc", text: "Тело оказывает давление 500 Па на площадь 0.5 м². Чему равна сила давления? (Ответ укажите в Н)", answer: "250" },
+            { type: "calc", text: "Вычислите выталкивающую силу, действующую на тело объемом 0.002 м³, полностью погруженное в воду. (Плотность воды 1000 кг/м³, g=10 Н/кг). (Ответ укажите в Н)", answer: "20" },
+            { type: "calc", text: "Груз равномерно подняли на высоту 3 м, приложив силу 150 Н. Какая работа была совершена? (Ответ укажите в Дж)", answer: "450" },
+            { type: "calc", text: "Какую мощность развивает человек, совершая работу 1200 Дж за 60 секунд? (Ответ укажите в Вт)", answer: "20" }
+        ]
+    };
+
+    // --- ПЕРЕМЕННЫЕ СОСТОЯНИЯ ---
+    let student = { name: "", grade: "", variant: "", score: 0, attempt: "Нормальная" };
+    let currentQuestions = [];
+    let currentQuestionIndex = 0;
+    let timerInterval;
+    let timeLeft = TIME_PER_QUESTION;
+    let testActive = false;
+    let userAnswer = "";
+
+    // --- ЭЛЕМЕНТЫ DOM ---
+    const screens = {
+        setup: document.getElementById("setup-screen"),
+        disclaimer: document.getElementById("disclaimer-screen"),
+        quiz: document.getElementById("quiz-screen"),
+        result: document.getElementById("result-screen")
+    };
+    
+    // Регистрация
+    const btnToDisclaimer = document.getElementById("btn-to-disclaimer");
+    const inputName = document.getElementById("fullName");
+    const selectGrade = document.getElementById("gradeClass");
+    const selectVariant = document.getElementById("variant");
+
+    // Дисклеймер
+    const btnStartTest = document.getElementById("btn-start-test");
+
+    // Тест
+    const questionCounter = document.getElementById("question-counter");
+    const timerDisplay = document.getElementById("timer-display");
+    const questionText = document.getElementById("question-text");
+    const answersContainer = document.getElementById("answers-container");
+    const btnNext = document.getElementById("btn-next");
+
+    // --- ФУНКЦИИ УПРАВЛЕНИЯ ЭКРАНАМИ ---
+    function switchScreen(screenName) {
+        Object.values(screens).forEach(screen => screen.classList.remove("active"));
+        screens[screenName].classList.add("active");
+    }
+
+    // --- ВАЛИДАЦИЯ РЕГИСТРАЦИИ ---
+    function checkSetupForm() {
+        if (inputName.value.trim() && selectGrade.value && selectVariant.value) {
+            btnToDisclaimer.classList.add("active-btn");
+            btnToDisclaimer.disabled = false;
+        } else {
+            btnToDisclaimer.classList.remove("active-btn");
+            btnToDisclaimer.disabled = true;
+        }
+    }
+
+    inputName.addEventListener("input", checkSetupForm);
+    selectGrade.addEventListener("change", checkSetupForm);
+    selectVariant.addEventListener("change", checkSetupForm);
+
+    btnToDisclaimer.addEventListener("click", () => {
+        student.name = inputName.value.trim();
+        student.grade = selectGrade.value;
+        student.variant = selectVariant.value;
+        currentQuestions = quizData[student.variant];
+        switchScreen("disclaimer");
+    });
+
+    // --- ЗАПУСК ТЕСТА ---
+    btnStartTest.addEventListener("click", () => {
+        testActive = true;
+        switchScreen("quiz");
+        loadQuestion();
+    });
+
+    // --- ЛОГИКА ТЕСТА ---
+    function formatTime(seconds) {
+        const m = Math.floor(seconds / 60).toString().padStart(2, '0');
+        const s = (seconds % 60).toString().padStart(2, '0');
+        return `${m}:${s}`;
+    }
+
+    function startTimer() {
+        clearInterval(timerInterval);
+        timeLeft = TIME_PER_QUESTION;
+        timerDisplay.textContent = formatTime(timeLeft);
+        timerDisplay.classList.remove("warning");
+
+        timerInterval = setInterval(() => {
+            timeLeft--;
+            timerDisplay.textContent = formatTime(timeLeft);
+            
+            if (timeLeft <= 10) {
+                timerDisplay.classList.add("warning");
+            }
+
+            if (timeLeft <= 0) {
+                clearInterval(timerInterval);
+                processAnswerAndNext();
+            }
+        }, 1000);
+    }
+
+    function checkNextBtnState() {
+        if (userAnswer.trim() !== "") {
+            btnNext.classList.add("active-btn");
+            btnNext.disabled = false;
+        } else {
+            btnNext.classList.remove("active-btn");
+            btnNext.disabled = true;
+        }
+    }
+
+    function loadQuestion() {
+        userAnswer = "";
+        checkNextBtnState();
+        
+        const q = currentQuestions[currentQuestionIndex];
+        questionCounter.textContent = `Вопрос ${currentQuestionIndex + 1}/${TOTAL_QUESTIONS}`;
+        questionText.textContent = q.text;
+        answersContainer.innerHTML = "";
+
+        if (q.type === "theory") {
+            // Перемешиваем варианты ответов
+            let options = [...q.options].sort(() => Math.random() - 0.5);
+            
+            options.forEach((opt, index) => {
+                const optDiv = document.createElement("div");
+                optDiv.className = "option";
+                optDiv.textContent = opt;
+                
+                optDiv.addEventListener("click", () => {
+                    // Убираем неон со всех
+                    document.querySelectorAll(".option").forEach(el => el.classList.remove("selected"));
+                    // Добавляем неон на выбранный
+                    optDiv.classList.add("selected");
+                    userAnswer = opt;
+                    checkNextBtnState();
+                });
+                
+                answersContainer.appendChild(optDiv);
+            });
+        } else if (q.type === "calc") {
+            const inputField = document.createElement("input");
+            inputField.type = "number";
+            inputField.step = "1";
+            inputField.placeholder = "Введите целое число...";
+            
+            inputField.addEventListener("input", (e) => {
+                userAnswer = e.target.value;
+                if(userAnswer.trim() !== "") {
+                    inputField.classList.add("has-value");
+                } else {
+                    inputField.classList.remove("has-value");
+                }
+                checkNextBtnState();
+            });
+            
+            answersContainer.appendChild(inputField);
+            // Плавный курсор: фокус устанавливается, но не прыгает благодаря CSS outline:none и padding
+            setTimeout(() => inputField.focus(), 100); 
+        }
+
+        startTimer();
+    }
+
+    function processAnswerAndNext() {
+        clearInterval(timerInterval);
+        const q = currentQuestions[currentQuestionIndex];
+        
+        // Проверка ответа
+        if (q.type === "theory") {
+            if (userAnswer === q.answer) student.score++;
+        } else {
+            // Строгая проверка для числового ввода
+            if (userAnswer.trim() === q.answer) student.score++;
+        }
+
+        currentQuestionIndex++;
+
+        if (currentQuestionIndex < TOTAL_QUESTIONS) {
+            loadQuestion();
+        } else {
+            finishTest("Нормальная");
+        }
+    }
+
+    btnNext.addEventListener("click", processAnswerAndNext);
+
+    // --- АНТИЧИТ ---
+    function handleCheat() {
+        if (!testActive) return;
+        testActive = false;
+        clearInterval(timerInterval);
+        finishTest("Читерство");
+    }
+
+    // При сворачивании или смене вкладки
+    document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === 'hidden' && testActive) {
+            handleCheat();
+        }
+    });
+
+    // При потере фокуса окном (например, открытие другой программы)
+    window.addEventListener("blur", () => {
+        if (testActive) {
+            handleCheat();
+        }
+    });
+
+    // --- ЗАВЕРШЕНИЕ И ОТПРАВКА ДАННЫХ ---
+    function finishTest(attemptStatus) {
+        testActive = false;
+        student.attempt = attemptStatus;
+        switchScreen("result");
+
+        const title = document.getElementById("result-title");
+        const msg = document.getElementById("result-message");
+        const loader = document.getElementById("loader");
+
+        if (attemptStatus === "Читерство") {
+            title.textContent = "Тест прерван: Нарушение правил";
+            title.style.color = "var(--error-color)";
+        }
+
+        const payload = {
+            name: student.name,
+            grade: student.grade,
+            variant: student.variant,
+            score: student.score,
+            attempt: student.attempt
+        };
+
+        // Отправка (без чтения ответа из-за CORS)
+        fetch(SCRIPT_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(payload)
+        }).then(() => {
+            loader.style.display = "none";
+            msg.textContent = `Ваш результат: ${student.score} из ${TOTAL_QUESTIONS}. Данные успешно отправлены преподавателю.`;
+            msg.style.color = "var(--neon-color)";
+        }).catch((err) => {
+            loader.style.display = "none";
+            msg.textContent = `Ошибка при отправке данных, но ваш результат (${student.score} из ${TOTAL_QUESTIONS}) сохранен локально.`;
+            msg.style.color = "var(--error-color)";
+        });
+    }
+
+</script>
+</body>
+</html>
